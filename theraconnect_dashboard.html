@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TherApp — Provider Analytics Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --teal-50: #E1F5EE;
+    --teal-100: #9FE1CB;
+    --teal-200: #5DCAA5;
+    --teal-400: #1D9E75;
+    --teal-600: #0F6E56;
+    --teal-800: #085041;
+    --blue-50: #E6F1FB;
+    --blue-400: #378ADD;
+    --blue-600: #185FA5;
+    --amber-50: #FAEEDA;
+    --amber-400: #BA7517;
+    --amber-600: #854F0B;
+    --gray-50: #F1EFE8;
+    --gray-100: #D3D1C7;
+    --gray-200: #B4B2A9;
+    --gray-400: #888780;
+    --gray-600: #5F5E5A;
+    --gray-800: #2C2C2A;
+    --red-50: #FCEBEB;
+    --red-400: #E24B4A;
+    --red-600: #A32D2D;
+    --bg: #F7F6F3;
+    --surface: #FFFFFF;
+    --surface2: #F1EFE8;
+    --border: rgba(0,0,0,0.08);
+    --text-primary: #1C1C1A;
+    --text-secondary: #5F5E5A;
+    --text-muted: #888780;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.04);
+  }
+
+  html, body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 10;
+  }
+
+  .sidebar-logo {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-mark {
+    width: 34px; height: 34px;
+    background: var(--teal-400);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .logo-mark svg { width: 18px; height: 18px; }
+
+  .logo-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .logo-text span { color: var(--teal-400); }
+
+  .sidebar-section {
+    padding: 16px 12px 8px;
+  }
+
+  .sidebar-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 8px;
+    margin-bottom: 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-secondary);
+    transition: all 0.15s;
+    font-weight: 400;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text-primary); }
+
+  .nav-item.active {
+    background: var(--teal-50);
+    color: var(--teal-600);
+    font-weight: 500;
+  }
+
+  .nav-item svg { width: 15px; height: 15px; opacity: 0.7; flex-shrink: 0; }
+  .nav-item.active svg { opacity: 1; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .provider-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--teal-400);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .provider-info { min-width: 0; }
+  .provider-name { font-size: 13px; font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .provider-role { font-size: 11px; color: var(--text-muted); }
+
+  .premium-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--teal-50);
+    color: var(--teal-600);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 3px 8px;
+    border-radius: 20px;
+    margin-top: 6px;
+  }
+
+  /* ── MAIN CONTENT ── */
+  .main {
+    margin-left: 220px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+
+  .topbar-title {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .topbar-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .period-select {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .export-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--teal-600);
+    background: var(--teal-50);
+    border: 1px solid rgba(15,110,86,0.2);
+    border-radius: var(--radius-sm);
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .export-btn:hover { background: var(--teal-100); }
+
+  .content { padding: 24px 28px; }
+
+  /* ── METRIC CARDS ── */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s;
+  }
+
+  .metric-card:hover { box-shadow: var(--shadow-md); }
+
+  .metric-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .metric-value {
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--text-primary);
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 8px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .metric-delta {
+    font-size: 11px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .metric-delta.up { color: var(--teal-600); }
+  .metric-delta.down { color: var(--red-600); }
+
+  .metric-bar {
+    height: 3px;
+    background: var(--surface2);
+    border-radius: 2px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+
+  .metric-bar-fill { height: 100%; border-radius: 2px; background: var(--teal-400); }
+
+  /* ── CHARTS GRID ── */
+  .charts-row { display: grid; gap: 14px; margin-bottom: 14px; }
+  .charts-row.col-3-1 { grid-template-columns: 1.7fr 1fr; }
+  .charts-row.col-2 { grid-template-columns: 1fr 1fr; }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .chart-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .chart-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .chart-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+  /* ── HEATMAP ── */
+  .heatmap-grid {
+    display: grid;
+    grid-template-columns: 44px repeat(7, 1fr);
+    gap: 3px;
+  }
+
+  .hm-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .hm-col-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-align: center;
+    padding-bottom: 3px;
+    font-weight: 500;
+  }
+
+  .hm-cell {
+    border-radius: 4px;
+    height: 26px;
+    transition: opacity 0.15s;
+    cursor: default;
+    position: relative;
+  }
+
+  .hm-cell:hover { opacity: 0.8; }
+
+  .hm-legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .hm-legend-bar { display: flex; gap: 2px; }
+  .hm-legend-swatch { width: 18px; height: 8px; border-radius: 2px; }
+
+  /* ── SERVICES ── */
+  .service-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .service-name {
+    font-size: 12px;
+    color: var(--text-primary);
+    width: 130px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .service-bar-bg {
+    flex: 1;
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 7px;
+    overflow: hidden;
+  }
+
+  .service-bar { height: 100%; border-radius: 4px; }
+
+  .service-pct {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    width: 30px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* ── INSIGHT STRIP ── */
+  .insights-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 0;
+  }
+
+  .insight-card {
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    border: 1px solid transparent;
+  }
+
+  .insight-card.teal {
+    background: var(--teal-50);
+    border-color: rgba(29,158,117,0.15);
+  }
+
+  .insight-card.blue {
+    background: var(--blue-50);
+    border-color: rgba(55,138,221,0.15);
+  }
+
+  .insight-card.amber {
+    background: var(--amber-50);
+    border-color: rgba(186,117,23,0.15);
+  }
+
+  .insight-tag {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .insight-card.teal .insight-tag { color: var(--teal-600); }
+  .insight-card.blue .insight-tag { color: var(--blue-600); }
+  .insight-card.amber .insight-tag { color: var(--amber-600); }
+
+  .insight-main {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin-bottom: 2px;
+  }
+
+  .insight-card.teal .insight-main { color: var(--teal-800); }
+  .insight-card.blue .insight-main { color: var(--blue-600); }
+  .insight-card.amber .insight-main { color: var(--amber-600); }
+
+  .insight-sub {
+    font-size: 11px;
+  }
+
+  .insight-card.teal .insight-sub { color: var(--teal-600); }
+  .insight-card.blue .insight-sub { color: var(--blue-600); }
+  .insight-card.amber .insight-sub { color: var(--amber-400); }
+
+  /* ── DIVIDER LABEL ── */
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  /* benchmark row */
+  .benchmark-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .benchmark-label {
+    font-size: 12px;
+    color: var(--text-primary);
+    width: 100px;
+    flex-shrink: 0;
+  }
+
+  .benchmark-bars { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+
+  .bbar {
+    height: 6px;
+    border-radius: 3px;
+    position: relative;
+  }
+
+  .bbar.you { background: var(--teal-400); }
+  .bbar.avg { background: var(--gray-100); }
+
+  .benchmark-vals {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-muted);
+    width: 48px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 18 18" fill="none">
+          <path d="M9 1.5C4.86 1.5 1.5 4.86 1.5 9S4.86 16.5 9 16.5 16.5 13.14 16.5 9 13.14 1.5 9 1.5zm0 3a1.75 1.75 0 110 3.5A1.75 1.75 0 019 4.5zm0 9.75c-2.06 0-3.87-1.05-4.95-2.64.02-1.64 3.3-2.54 4.95-2.54s4.93.9 4.95 2.54A5.97 5.97 0 019 14.25z" fill="white"/>
+        </svg>
+      </div>
+      <div class="logo-text">Ther<span>App</span></div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Analytics</div>
+      <div class="nav-item active">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 11h3v3H2zm4-4h3v7H6zm4-4h3v11h-3z"/></svg>
+        Overview
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm.75 4v4.25l3.5 2-.5.87-4-2.31V5h1z"/></svg>
+        Demand trends
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 9a3 3 0 100-6 3 3 0 000 6zm-5 6a5 5 0 0110 0H3z"/></svg>
+        Client insights
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Platform</div>
+      <div class="nav-item">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 3h12v2H2zm0 4h12v2H2zm0 4h8v2H2z"/></svg>
+        Benchmarks
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M13 2H3a1 1 0 00-1 1v10a1 1 0 001 1h10a1 1 0 001-1V3a1 1 0 00-1-1zm-1 10H4V4h8v8z"/></svg>
+        Reports
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="provider-card">
+        <div class="avatar">SM</div>
+        <div class="provider-info">
+          <div class="provider-name">Dr. Sophie Müller</div>
+          <div class="provider-role">Physiotherapy & Rehab</div>
+        </div>
+      </div>
+      <div class="premium-badge">
+        <svg viewBox="0 0 10 10" width="8" height="8" fill="currentColor"><path d="M5 1l1.2 2.5L9 4 7 6l.4 3L5 7.8 2.6 9 3 6 1 4l2.8-.5z"/></svg>
+        Premium plan
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">Analytics overview</div>
+        <div class="topbar-meta">Last updated: 5 May 2026 · Munich region</div>
+      </div>
+      <div class="topbar-right">
+        <select class="period-select">
+          <option>April 2026</option>
+          <option>March 2026</option>
+          <option>Q1 2026</option>
+        </select>
+        <button class="export-btn">Export report</button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- METRICS -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Total bookings</div>
+          <div class="metric-value">247</div>
+          <div class="metric-delta up">↑ +14% vs last month</div>
+          <div class="metric-bar"><div class="metric-bar-fill" style="width:74%"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Revenue generated</div>
+          <div class="metric-value">€8,645</div>
+          <div class="metric-delta up">↑ +9% vs last month</div>
+          <div class="metric-bar"><div class="metric-bar-fill" style="width:66%"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Avg. session rating</div>
+          <div class="metric-value">4.8</div>
+          <div class="metric-delta up">↑ +0.2 vs last month</div>
+          <div class="metric-bar"><div class="metric-bar-fill" style="width:96%;background:#1D9E75"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Cancellation rate</div>
+          <div class="metric-value">6.3%</div>
+          <div class="metric-delta down">↓ +1.1% vs last month</div>
+          <div class="metric-bar"><div class="metric-bar-fill" style="width:6.3%;background:#E24B4A"></div></div>
+        </div>
+      </div>
+
+      <!-- ROW 1: trend + services -->
+      <div class="charts-row col-3-1" style="margin-bottom:14px">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Bookings & revenue trend</div>
+              <div class="chart-subtitle">Last 6 months</div>
+            </div>
+            <div class="legend">
+              <div class="legend-item"><div class="legend-dot" style="background:#1D9E75"></div>Bookings</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#378ADD;border-radius:0;height:2px;margin-top:3px;width:14px"></div>Revenue</div>
+            </div>
+          </div>
+          <div style="position:relative;width:100%;height:200px">
+            <canvas id="trendChart" role="img" aria-label="Line chart: bookings rose from 198 in November to 247 in April; revenue rose from €6800 to €8645.">Bookings Nov–Apr: 198, 182, 209, 224, 216, 247. Revenue: €6800, €6200, €7100, €7800, €7900, €8645.</canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Top services</div>
+              <div class="chart-subtitle">By booking share</div>
+            </div>
+          </div>
+          <div style="margin-top:4px">
+            <div class="service-row">
+              <div class="service-name">Physiotherapy</div>
+              <div class="service-bar-bg"><div class="service-bar" style="width:100%;background:#1D9E75"></div></div>
+              <div class="service-pct">38%</div>
+            </div>
+            <div class="service-row">
+              <div class="service-name">Rehab program</div>
+              <div class="service-bar-bg"><div class="service-bar" style="width:68%;background:#5DCAA5"></div></div>
+              <div class="service-pct">26%</div>
+            </div>
+            <div class="service-row">
+              <div class="service-name">Recovery plan</div>
+              <div class="service-bar-bg"><div class="service-bar" style="width:50%;background:#9FE1CB"></div></div>
+              <div class="service-pct">19%</div>
+            </div>
+            <div class="service-row">
+              <div class="service-name">Guided exercises</div>
+              <div class="service-bar-bg"><div class="service-bar" style="width:29%;background:#D3D1C7"></div></div>
+              <div class="service-pct">11%</div>
+            </div>
+            <div class="service-row">
+              <div class="service-name">Consultation</div>
+              <div class="service-bar-bg"><div class="service-bar" style="width:16%;background:#D3D1C7"></div></div>
+              <div class="service-pct">6%</div>
+            </div>
+            <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:10px">
+              <div style="font-size:11px;color:var(--text-muted)">vs. category average</div>
+              <div style="font-size:12px;color:var(--teal-600);margin-top:2px;font-weight:500">Physio 12 pts above avg</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 2: heatmap + benchmarks -->
+      <div class="charts-row col-2" style="margin-bottom:14px">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Demand heatmap</div>
+              <div class="chart-subtitle">Bookings by day and hour slot</div>
+            </div>
+          </div>
+          <div class="heatmap-grid" id="heatmap"></div>
+          <div class="hm-legend">
+            <span>Low</span>
+            <div class="hm-legend-bar">
+              <div class="hm-legend-swatch" style="background:#E1F5EE"></div>
+              <div class="hm-legend-swatch" style="background:#9FE1CB"></div>
+              <div class="hm-legend-swatch" style="background:#5DCAA5"></div>
+              <div class="hm-legend-swatch" style="background:#1D9E75"></div>
+              <div class="hm-legend-swatch" style="background:#0F6E56"></div>
+            </div>
+            <span>High demand</span>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Platform benchmarks</div>
+              <div class="chart-subtitle">You vs. category average</div>
+            </div>
+            <div class="legend">
+              <div class="legend-item"><div class="legend-dot" style="background:#1D9E75"></div>You</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#D3D1C7"></div>Avg</div>
+            </div>
+          </div>
+          <div id="benchmarks"></div>
+        </div>
+      </div>
+
+      <!-- INSIGHT STRIP -->
+      <div class="insights-row">
+        <div class="insight-card teal">
+          <div class="insight-tag">Peak slot</div>
+          <div class="insight-main">Tue & Thu · 9–11 AM</div>
+          <div class="insight-sub">92% booking fill rate this month</div>
+        </div>
+        <div class="insight-card blue">
+          <div class="insight-tag">Trend alert</div>
+          <div class="insight-main">Post-op rehab +22%</div>
+          <div class="insight-sub">Emerging demand in Munich South</div>
+        </div>
+        <div class="insight-card amber">
+          <div class="insight-tag">Optimisation tip</div>
+          <div class="insight-main">Add Monday morning slots</div>
+          <div class="insight-sub">Low supply · high platform demand</div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+  // ── Trend chart ────────────────────────────────────────────────────────────
+  new Chart(document.getElementById('trendChart'), {
+    data: {
+      labels: ['Nov','Dec','Jan','Feb','Mar','Apr'],
+      datasets: [
+        {
+          type: 'line',
+          label: 'Bookings',
+          data: [198, 182, 209, 224, 216, 247],
+          borderColor: '#1D9E75',
+          backgroundColor: 'rgba(29,158,117,0.07)',
+          borderWidth: 2,
+          pointBackgroundColor: '#1D9E75',
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          tension: 0.38,
+          fill: true,
+          yAxisID: 'y'
+        },
+        {
+          type: 'line',
+          label: 'Revenue',
+          data: [68, 62, 71, 78, 79, 86.45],
+          borderColor: '#378ADD',
+          borderWidth: 1.5,
+          borderDash: [5, 4],
+          pointBackgroundColor: '#378ADD',
+          pointRadius: 3,
+          tension: 0.38,
+          fill: false,
+          yAxisID: 'y2'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ctx.datasetIndex === 0
+              ? ` ${ctx.raw} bookings`
+              : ` €${Math.round(ctx.raw * 100)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(0,0,0,0.04)' },
+          ticks: { color: '#888780', font: { size: 11, family: 'DM Mono' } }
+        },
+        y: {
+          grid: { color: 'rgba(0,0,0,0.04)' },
+          ticks: { color: '#888780', font: { size: 11, family: 'DM Mono' } }
+        },
+        y2: {
+          position: 'right',
+          grid: { display: false },
+          ticks: {
+            color: '#378ADD',
+            font: { size: 11, family: 'DM Mono' },
+            callback: v => `€${Math.round(v * 100)}`
+          }
+        }
+      }
+    }
+  });
+
+  // ── Heatmap ────────────────────────────────────────────────────────────────
+  const days  = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const hours = ['8 AM','10 AM','12 PM','2 PM','4 PM','6 PM'];
+  const hmData = [
+    [3,8,5,2,6,4,1],
+    [6,12,9,5,8,3,2],
+    [4,7,6,4,5,2,1],
+    [5,11,8,6,9,4,2],
+    [7,10,7,5,7,3,1],
+    [2,4,3,2,3,2,1]
+  ];
+  const hmColors = ['#E1F5EE','#9FE1CB','#5DCAA5','#1D9E75','#0F6E56'];
+  function hmColor(v, max=12) {
+    return hmColors[Math.min(4, Math.floor((v/max)*5))];
+  }
+  const hmap = document.getElementById('heatmap');
+  ['', ...days].forEach(d => {
+    const el = document.createElement('div');
+    el.className = d ? 'hm-col-label' : '';
+    el.textContent = d;
+    hmap.appendChild(el);
+  });
+  hours.forEach((h, hi) => {
+    const lbl = document.createElement('div');
+    lbl.className = 'hm-label';
+    lbl.textContent = h;
+    hmap.appendChild(lbl);
+    days.forEach((day, di) => {
+      const cell = document.createElement('div');
+      cell.className = 'hm-cell';
+      cell.style.background = hmColor(hmData[hi][di]);
+      cell.title = `${h} ${day}: ${hmData[hi][di]} bookings`;
+      hmap.appendChild(cell);
+    });
+  });
+
+  // ── Benchmarks ────────────────────────────────────────────────────────────
+  const bdata = [
+    { label: 'Avg. rating',    you: 96, avg: 74, youLabel: '4.8', avgLabel: '4.3' },
+    { label: 'Bookings/mo',    you: 82, avg: 60, youLabel: '247', avgLabel: '180' },
+    { label: 'Repeat rate',    you: 72, avg: 58, youLabel: '72%', avgLabel: '58%' },
+    { label: 'Response time',  you: 92, avg: 74, youLabel: '92%', avgLabel: '74%' },
+    { label: 'Completion',     you: 94, avg: 81, youLabel: '94%', avgLabel: '81%' },
+  ];
+  const bcontainer = document.getElementById('benchmarks');
+  bdata.forEach(item => {
+    bcontainer.innerHTML += `
+      <div class="benchmark-item">
+        <div class="benchmark-label">${item.label}</div>
+        <div class="benchmark-bars">
+          <div class="bbar you" style="width:${item.you}%"></div>
+          <div class="bbar avg" style="width:${item.avg}%"></div>
+        </div>
+        <div class="benchmark-vals">${item.youLabel} / ${item.avgLabel}</div>
+      </div>`;
+  });
+</script>
+</body>
+</html>
